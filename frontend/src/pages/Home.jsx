@@ -3,6 +3,8 @@ import { api } from '../api.js';
 import ProductCard from '../components/ProductCard.jsx';
 import HeroSlider from '../components/HeroSlider.jsx';
 
+const PAGE_SIZE = 8; // how many products to show at a time
+
 export default function Home() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -10,8 +12,8 @@ export default function Home() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-
   const [featured, setFeatured] = useState([]);
+  const [visible, setVisible] = useState(PAGE_SIZE);
 
   useEffect(() => {
     api('/products/categories').then(setCategories).catch(() => { });
@@ -24,6 +26,7 @@ export default function Home() {
   useEffect(() => {
     const timer = setTimeout(() => {
       setLoading(true);
+      setVisible(PAGE_SIZE); // start again from the first 8 when the filter changes
       const q = new URLSearchParams({ search, category }).toString();
       api(`/products?${q}`)
         .then(setProducts)
@@ -72,10 +75,38 @@ export default function Home() {
       ) : products.length === 0 ? (
         <p className="py-10 text-center text-gray-500">No products found.</p>
       ) : (
-        <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4">
-          {products.map((p) => <ProductCard key={p._id} product={p} />)}
-        </div>
+        <>
+          <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4">
+            {products.slice(0, visible).map((p) => <ProductCard key={p._id} product={p} />)}
+          </div>
+
+          {/* See more / See less */}
+          <div className="mt-10 flex flex-col items-center gap-2">
+            <p className="text-sm text-gray-500">
+              Showing {Math.min(visible, products.length)} of {products.length} products
+            </p>
+            {visible < products.length ? (
+              <button onClick={() => setVisible(visible + PAGE_SIZE)} className="btn px-8 py-3">
+                See more ↓
+              </button>
+            ) : (
+              products.length > PAGE_SIZE && (
+                <button
+                  onClick={() => { setVisible(PAGE_SIZE); document.getElementById('products').scrollIntoView({ behavior: 'smooth' }); }}
+                  className="rounded-lg border border-indigo-600 px-8 py-3 font-medium text-indigo-600 hover:bg-indigo-50"
+                >
+                  See less ↑
+                </button>
+              )
+            )}
+          </div>
+        </>
       )}
     </div>
   );
 }
+
+
+
+
+

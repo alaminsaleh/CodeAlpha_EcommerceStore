@@ -12,6 +12,15 @@ export async function api(path, { method = 'GET', body } = {}) {
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
+
+  // Old or broken login: log out and go to the login page
+  if (res.status === 401 && token) {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    window.location.href = '/login';
+    return;
+  }
+
   if (!res.ok) throw new Error(data.message || 'Something went wrong');
   return data;
 }
